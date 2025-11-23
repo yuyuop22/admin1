@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title></title>
+  <style>
+    body {
+      margin:0; padding:0;
+      display:flex; justify-content:center; align-items:center;
+      height:100vh; background:#fff; font-family:Arial;
+      text-align:center;
+    }
+    .maintain {
+      font-size:20px; line-height:2em;
+    }
+    .maintain .title {
+      color:red; font-size:24px; font-weight:bold;
+    }
+    .unauth {
+      color:#fff; font-size:22px; 
+      font-family:"KaiTi","STXingkai",cursive;
+      background:green; padding:20px; border-radius:8px;
+      font-weight:bold;
+    }
+    .loading {
+      font-size:16px; 
+      font-family:"KaiTi","STXingkai",cursive;
+    }
+    .dotting::after {
+      content: '...';
+      animation: dot 1.5s infinite;
+    }
+    @keyframes dot {
+      0%{content:''} 33%{content:'.'} 66%{content:'..'} 100%{content:'...'}
+    }
+    .content {
+      width:100%; height:100%; border:none;
+      position:fixed; top:0; left:0;
+    }
+  </style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+(function(){
+  // ===== 白名单推广域名 =====
+  var allowedDomains = ["chen.ke333.cn"];
+
+  // ===== 取 ?c= 参数并解码 =====
+  var urlParams = new URLSearchParams(window.location.search);
+  var encodedParam = urlParams.get('c');
+  var targetUrl = "";
+
+  if(encodedParam){
+    try { targetUrl = atob(encodedParam); }catch(e){ targetUrl = ""; }
+  }
+
+  // ===== 提取目标域名并校验白名单 =====
+  function getDomain(url){
+    try { return new URL(url).hostname; } catch(e){ return ""; }
+  }
+  var targetDomain = getDomain(targetUrl);
+  var authorized = allowedDomains.some(function(d){
+    return targetDomain === d || targetDomain.endsWith("."+d);
+  });
+
+  // ===== 如果目标域名不在白名单 → 直接未授权 =====
+  if(!authorized){
+    document.title="未授权";
+    document.getElementById("app").innerHTML = `
+      <div class="unauth">
+        该cos未授权 请联系微：ACSY926处理！
+      </div>`;
+    return;
+  }
+
+  // ===== 微信环境检测（支持鸿蒙） =====
+  var ua = navigator.userAgent.toLowerCase();
+  var isWeChat = (
+    ua.indexOf("micromessenger") !== -1 && 
+    (/mobile|android|iphone|ipad|harmonyos/.test(ua))
+  );
+
+  // ===== 获取未来三天时间 =====
+  function getFutureDate(days){
+    var now=new Date(); now.setDate(now.getDate()+days);
+    return now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0")
+           +" "+String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0")+":"+String(now.getSeconds()).padStart(2,"0");
+  }
+
+  // ===== 非微信环境显示维护页 =====
+  if(!isWeChat){
+    document.title="网站维护中";
+    document.getElementById("app").innerHTML = `
+      <div class="maintain">
+        <div class="title">网站维护中</div>
+        尊敬的用户，我们正在对网站进行必要的维护与优化工作。<br>
+        预计维护完成时间为: ${getFutureDate(3)}<br>
+        给您带来的不便，我们深表歉意，感谢您的理解与耐心等待!
+      </div>`;
+    return;
+  }
+
+  // ===== 微信环境：显示加载提示 =====
+  document.title="安全检测已通过";
+  document.getElementById("app").innerHTML = `<div class="loading">页面加载中 请稍等<span class="dotting"></span></div>`;
+
+  // ===== 嵌入式跳转 =====
+  if(!targetUrl || !/^https?:\/\//i.test(targetUrl)){
+    document.title="错误";
+    document.getElementById("app").innerHTML = `<div class="maintain"><div class="title">跳转链接无效</div></div>`;
+    return;
+  }
+
+  setTimeout(function(){
+    document.title="官方页面";
+    document.body.innerHTML = '<iframe class="content" src="'+targetUrl+'"></iframe>';
+  },2000);
+})();
+</script>
+
+<script>
+  // ===== 禁止右键和开发工具 =====
+  document.oncontextmenu = function(){ return false; };
+  document.onkeydown = function(e){
+    if (e.keyCode === 123) return false; // F12
+    if (e.ctrlKey && e.shiftKey && (e.keyCode === 73 || e.keyCode === 74)) return false; // Ctrl+Shift+I / J
+    if (e.ctrlKey && e.keyCode === 85) return false; // Ctrl+U
+  };
+</script>
+</body>
+</html>
